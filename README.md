@@ -1,5 +1,7 @@
 # CodeLab — LeetCode Revision Lab
 
+**Hosted application:** [leetcode-revision-lab.onrender.com](https://leetcode-revision-lab.onrender.com). Local execution and external metadata availability may differ from the hosted environment.
+
 A revision workspace for LeetCode problems, with local Java and Python execution and a resilient problem metadata loader.
 
 ## Problem data sources
