@@ -3,16 +3,22 @@
   "version": "2.0.0",
   "private": true,
   "engines": {
-    "node": ">=20"
+    "node": ">=20.9.0"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
     "companion": "node companion-server/server.js",
-    "lint": "next lint"
+    "prebuild": "node scripts/editor.cjs",
+    "predev": "node scripts/editor.cjs",
+    "test": "node --test scripts/*.test.cjs",
+    "typecheck": "tsc --noEmit",
+    "local": "node scripts/local.cjs"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource/vt323": "^6.0.1",
     "@monaco-editor/react": "^4.7.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@tanstack/react-query": "^5.102.8",
@@ -21,6 +27,7 @@
     "express": "^5.1.0",
     "framer-motion": "^13.2.0",
     "lucide-react": "^1.45.0",
+    "monaco-editor": "0.56.0",
     "next": "^16.3.5",
     "postcss": "^8.5.28",
     "react": "^19.3.0",

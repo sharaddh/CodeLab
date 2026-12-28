@@ -34,16 +34,17 @@ export function SortingVisualizer({ trace, currentStep, variables }: SortingVisu
     );
   }
 
-  const maxVal = Math.max(...arr, 1);
+  const minVal = Math.min(...arr, 0);
+  const range = Math.max(1, Math.max(...arr) - minVal);
   const barWidth = Math.min(40, Math.max(10, 700 / arr.length));
 
   return (
     <div className="p-4 overflow-x-auto">
       <div className="flex items-end gap-0.5" style={{ minHeight: 200 }}>
         {arr.map((val, idx) => {
-          const height = (val / maxVal) * 180;
+          const height = ((val - minVal) / range) * 180;
           const isComparing = trace[currentStep]?.vars
-            ? Object.values(trace[currentStep].vars).some((v) => v === idx)
+            ? ["i", "j", "left", "right", "mid"].some(key => variables[key] === idx)
             : false;
 
           return (
@@ -56,7 +57,7 @@ export function SortingVisualizer({ trace, currentStep, variables }: SortingVisu
               className="rounded-t-sm"
               style={{
                 width: barWidth,
-                backgroundColor: isComparing ? "#71717a" : "#273247",
+                backgroundColor: isComparing ? "#5eead4" : "#273247",
                 minHeight: 20,
               }}
             />

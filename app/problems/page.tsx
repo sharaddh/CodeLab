@@ -1,246 +1,87 @@
 "use client";
-
-import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import { Search, Crown, CheckCircle2 } from "lucide-react";
+import { Suspense, useEffect, useState, useRef } from "react";
+import Link from "next/link";
+import { useRouter,useSearchParams } from "next/navigation";
+import { Search, BookOpen, Check, Circle, Lock, Play, RotateCcw } from "lucide-react";
 import { useFilteredProblems, useTopics, useProblems, isCurated } from "@/lib/hooks/use-problems";
 import { useProblemStore } from "@/lib/stores/problem-store";
-import { cn, difficultyBg, formatNumber } from "@/lib/utils";
-import type { ProblemStatus } from "@/lib/types";
 
-const ITEMS_PER_PAGE = 300;
+export default function ProblemsPage(){
+  return <Suspense fallback={<div className="wrap">Loading problems…</div>}><Library/></Suspense>
+}
 
-export default function ProblemsPage() {
-  const router = useRouter();
-  const { companies } = useProblems();
-  const topics = useTopics();
-  const { userStates, loadFromStorage, updateUserState } = useProblemStore();
-  const [mounted, setMounted] = useState(false);
-  const [q, setQ] = useState("");
-  const [difficulty, setDifficulty] = useState("all");
-  const [topic, setTopic] = useState("all");
-  const [company, setCompany] = useState("all");
-  const [status, setStatus] = useState("all");
-  const [sort, setSort] = useState("id");
-  const [premium, setPremium] = useState(false);
-  const [shownCount, setShownCount] = useState(ITEMS_PER_PAGE);
-
-  useEffect(() => {
-    loadFromStorage();
-    setMounted(true);
-  }, [loadFromStorage]);
-
-  const filters = {
-    q,
-    difficulty,
-    topic,
-    company,
-    status,
-    sort,
-    premium,
-    userStates: mounted ? userStates : {},
-  };
-
-  const filtered = useFilteredProblems(filters);
-  const shown = filtered.slice(0, shownCount);
-
-  const toggleReview = useCallback(
-    (slug: string) => {
-      const state = userStates[slug];
-      const newStatus: ProblemStatus =
-        state?.status === "reviewed" || state?.status === "mastered"
-          ? "unseen"
-          : "reviewed";
-      updateUserState(slug, { status: newStatus });
-    },
-    [userStates, updateUserState]
-  );
-
-  const reviewedCount = mounted
-    ? Object.values(userStates).filter(
-        (s) => s.status === "reviewed" || s.status === "mastered"
-      ).length
-    : 0;
-
-  return (
-    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-5 font-mono">
-      <div className="mb-4 border border-[var(--border)] bg-[var(--panel)]">
-        <div className="flex items-center gap-2 px-3 py-1.5 border-b border-[var(--border)] bg-[#0f0f12] text-[11px] text-[var(--muted)] uppercase tracking-widest">
-          <span className="text-[#d4d4d8]">*</span><span className="text-[#a1a1aa]">*</span><span className="text-[#71717a]">*</span>
-          <span className="ml-2">~/problems -- query_engine</span>
-        </div>
-        <div className="p-4 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-          <div>
-            <div className="text-[12px] text-[var(--muted)] mb-1"><span className="text-[var(--text)]">user@lc-lab</span>:<span className="text-[var(--muted)]">~</span>$ ./problems --interactive --index</div>
-            <h1 className="text-[30px] leading-none font-[family-name:var(--font-terminal)] text-[var(--text)] tracking-wider">PROBLEM_DATABASE</h1>
-            <p className="text-[12px] text-[var(--muted)] mt-1">filter, sort, and open problem workspaces. records: {formatNumber(filtered.length)} shown</p>
-          </div>
-          <div className="text-[11px] text-[var(--dim)] border border-[var(--border)] px-3 py-2 bg-[#0a0a0c]">
-            <div>reviewed: <span className="text-[var(--text)]">{reviewedCount}</span></div>
-            <div>mode: <span className="text-[var(--muted)]">QUERY</span></div>
-          </div>
-        </div>
-      </div>
-
-      <div className="sticky top-[76px] z-10 flex gap-2 flex-wrap items-center p-2.5 bg-[rgba(8,8,10,0.97)] border border-[var(--border)] backdrop-blur-md mb-4">
-        <div className="text-[10px] text-[var(--dim)] uppercase tracking-widest mr-1 hidden md:block">&gt; filters</div>
-        <div className="relative flex-1 min-w-[220px]">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--dim)]" />
-          <input
-            type="text"
-            placeholder="grep id|title|topic|company..."
-            value={q}
-            onChange={(e) => { setQ(e.target.value); setShownCount(ITEMS_PER_PAGE); }}
-            className="w-full pl-9 pr-3 py-2 border border-[var(--border)] bg-[#0a0a0c] text-[13px] outline-none"
-          />
-        </div>
-
-        <select value={difficulty} onChange={(e) => { setDifficulty(e.target.value); setShownCount(ITEMS_PER_PAGE); }} className="px-3 py-2 border border-[var(--border)] bg-[#0a0a0c] text-[12px] max-w-[160px]">
-          <option value="all">diff: all</option>
-          <option value="Easy">diff: easy</option>
-          <option value="Medium">diff: medium</option>
-          <option value="Hard">diff: hard</option>
-        </select>
-
-        <select value={topic} onChange={(e) => { setTopic(e.target.value); setShownCount(ITEMS_PER_PAGE); }} className="px-3 py-2 border border-[var(--border)] bg-[#0a0a0c] text-[12px] max-w-[170px]">
-          <option value="all">topic: all</option>
-          {topics.map((t) => (<option key={t} value={t}>topic: {t}</option>))}
-        </select>
-
-        <select value={company} onChange={(e) => { setCompany(e.target.value); setShownCount(ITEMS_PER_PAGE); }} className="px-3 py-2 border border-[var(--border)] bg-[#0a0a0c] text-[12px] max-w-[170px]">
-          <option value="all">company: all</option>
-          {companies.map((c) => (<option key={c.name} value={c.name}>co: {c.name}</option>))}
-        </select>
-
-        <select value={status} onChange={(e) => { setStatus(e.target.value); setShownCount(ITEMS_PER_PAGE); }} className="px-3 py-2 border border-[var(--border)] bg-[#0a0a0c] text-[12px]">
-          <option value="all">status: all</option>
-          <option value="reviewed">status: reviewed</option>
-          <option value="not">status: not_reviewed</option>
-        </select>
-
-        <select value={sort} onChange={(e) => setSort(e.target.value)} className="px-3 py-2 border border-[var(--border)] bg-[#0a0a0c] text-[12px]">
-          <option value="id">sort: id</option>
-          <option value="freq">sort: freq</option>
-        </select>
-
-        <button
-          onClick={() => { setPremium(!premium); setShownCount(ITEMS_PER_PAGE); }}
-          className={cn(
-            "px-3 py-2 border text-[12px] font-semibold transition-colors uppercase tracking-wide",
-            premium
-              ? "bg-[#e5e5e7] text-[#050505] border-[#e5e5e7]"
-              : "bg-[#0a0a0c] text-[var(--muted)] border-[var(--border)] hover:text-[var(--text)]"
-          )}
-        >
-          premium
-        </button>
-      </div>
-
-      <div className="flex gap-2 flex-wrap mb-4">
-        {[
-          { label: "SHOWN", value: formatNumber(filtered.length), color: "text-[var(--text)]" },
-          { label: "EASY", value: filtered.filter((p) => p.difficulty === "Easy").length, color: "text-[#d4d4d8]" },
-          { label: "MED", value: filtered.filter((p) => p.difficulty === "Medium").length, color: "text-[#a1a1aa]" },
-          { label: "HARD", value: filtered.filter((p) => p.difficulty === "Hard").length, color: "text-[#71717a]" },
-          { label: "REVIEWED", value: reviewedCount, color: "text-[var(--text)]" },
-        ].map((s) => (
-          <div key={s.label} className="border border-[var(--border)] bg-[var(--panel)] px-3 py-2 min-w-[90px]">
-            <div className={cn("text-[18px] leading-none font-[family-name:var(--font-terminal)]", s.color)}>{s.value}</div>
-            <div className="text-[10px] text-[var(--muted)] uppercase tracking-widest">{s.label}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="border border-[var(--border)] overflow-hidden bg-[#080809]">
-        <div className="grid grid-cols-[60px_1fr_70px_80px_110px_120px] items-center gap-2.5 px-4 bg-[#0f0f12] min-h-[38px] text-[10px] text-[var(--muted)] uppercase tracking-[0.16em] border-b border-[var(--border)]">
-          <span>ID</span>
-          <span>TITLE / TAGS</span>
-          <span>SOL</span>
-          <span>FREQ</span>
-          <span>DIFF</span>
-          <span>STATE</span>
-        </div>
-
-        {shown.length === 0 ? (
-          <div className="p-10 text-center text-[var(--muted)] text-[13px]">[NO_MATCH] no records for current query.</div>
-        ) : (
-          shown.map((p, i) => {
-            const hasSolution = isCurated(p.slug);
-            const state = mounted ? userStates[p.slug] : undefined;
-            const isReviewed = state?.status === "reviewed" || state?.status === "mastered";
-            const comps = (p.companies || []).slice(0, 3).map((c) => c.name).join(", ");
-
-            return (
-              <div
-                key={p.id}
-                className="grid grid-cols-[60px_1fr_70px_80px_110px_120px] items-center gap-2.5 px-4 border-b border-[var(--border)] min-h-[52px] hover:bg-[#17171c] cursor-pointer transition-colors"
-                style={{ animation: `fadeIn 0.2s ease both`, animationDelay: `${Math.min(i * 2, 80)}ms` }}
-                onClick={() => router.push(`/problems/${p.slug}`)}
-              >
-                <span className="flex items-center gap-1.5 font-bold text-[12px] text-[var(--dim)]">
-                  {p.paidOnly && <Crown size={12} className="text-[#a1a1aa] flex-none" />}
-                  #{p.id}
-                </span>
-                <span className="min-w-0">
-                  <div className="text-[13px] font-semibold text-[var(--text)] truncate">{p.title}</div>
-                  <div className="text-[11px] text-[var(--dim)] mt-0.5 truncate">
-                    {(p.topics || []).slice(0, 4).map((x) => x.name || x).join(" ? ")}
-                    {comps && <span className="text-[var(--muted)]"> ? {comps}</span>}
-                  </div>
-                </span>
-                <span className="text-[11px] text-[var(--muted)] font-semibold">
-                  {hasSolution ? "YES" : ""}
-                </span>
-                <span className="text-[12px] text-[var(--muted)]">
-                  {p.askedBy ? `+${p.askedBy}` : "--"}
-                </span>
-                <span
-                  className={cn(
-                    "text-[10px] font-bold px-2 py-0.5 border w-fit uppercase tracking-wide",
-                    difficultyBg(p.difficulty),
-                    p.difficulty === "Easy"
-                      ? "text-[#d4d4d8]"
-                      : p.difficulty === "Medium"
-                      ? "text-[#a1a1aa]"
-                      : "text-[#71717a]"
-                  )}
-                >
-                  {p.difficulty}
-                </span>
-                <span onClick={(e) => e.stopPropagation()}>
-                  <button
-                    onClick={() => toggleReview(p.slug)}
-                    className={cn(
-                      "px-2.5 py-1 text-[11px] font-semibold border transition-colors uppercase tracking-wide inline-flex items-center gap-1",
-                      isReviewed
-                        ? "bg-[#e5e5e7] text-[#050505] border-[#e5e5e7]"
-                        : "bg-transparent text-[var(--muted)] border-[var(--border)] hover:text-[var(--text)] hover:border-[var(--border-bright)]"
-                    )}
-                  >
-                    {isReviewed ? (<><CheckCircle2 size={12} /> DONE</>) : "MARK"}
-                  </button>
-                </span>
-              </div>
-            );
-          })
-        )}
-
-        {shownCount < filtered.length && (
-          <div
-            className="text-center py-3 cursor-pointer text-[12px] text-[var(--text)] bg-[#0f0f12] hover:bg-[#17171c] border-t border-[var(--border)] font-semibold uppercase tracking-widest"
-            onClick={() => setShownCount((c) => c + ITEMS_PER_PAGE)}
-          >
-            [LOAD_MORE] showing {shownCount} / {formatNumber(filtered.length)}
-          </div>
-        )}
-      </div>
-
-      <style jsx>{`
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(2px); }
-          to { opacity: 1; transform: none; }
-        }
-      `}</style>
+function Library(){
+  const params=useSearchParams();
+  const router=useRouter();
+  const {problems,companies,solutionSlugs}=useProblems();
+  const topics=useTopics();
+  const {userStates,loadFromStorage,setStatus}=useProblemStore();
+  const priorStatus=useRef(new Map<string,"solved"|"attempted"|"unseen">());
+  const [limit,setLimit]=useState(60);
+  const read=(name:string,fallback="all")=>params.get(name)||fallback;
+  const guided=read("guided")==="1", premium=read("premium")==="1";
+  const q=read("q",""), difficulty=read("difficulty"),topic=read("topic"),company=read("company"),status=read("status"),sort=read("sort","id");
+  useEffect(()=>loadFromStorage(),[loadFromStorage]);
+  useEffect(()=>{
+    if(params.get("random")==="1"){
+      const candidates=problems.filter(p=>!p.paidOnly);
+      router.replace("/problems/"+candidates[Math.floor(Math.random()*candidates.length)].slug);
+    }
+  },[params,problems,router]);
+  const filtered=useFilteredProblems({q:q.trim(),difficulty,topic,company,status,sort,premium,userStates});
+  const results=guided?filtered.filter(p=>isCurated(p.slug)):filtered;
+  function change(key:string,value:string){
+    const next=new URLSearchParams(location.search);
+    if(value&&value!=="all")next.set(key,value);else next.delete(key);
+    window.history.replaceState(null,"","/problems"+(next.size?"?"+next:""));
+    setLimit(60);
+  }
+  return <div className="wrap library">
+    <div className="row-line flex-wrap justify-between mb-5">
+      <h1 className="text-[30px]">Problem library</h1>
+      <button className="btn" aria-pressed={guided} onClick={()=>change("guided",guided?"":"1")}>
+        <BookOpen size={16}/>Walkthroughs · {solutionSlugs.size} {guided&&<Check size={14}/>}
+      </button>
     </div>
-  );
+    <div className="card filters">
+      <label className="relative"><Search size={17} className="absolute left-3 top-3 text-[var(--dim)]"/>
+        <input aria-label="Search problems" type="text" value={q} onChange={e=>change("q",e.target.value)} placeholder="Search by title, number or topic"/>
+      </label>
+      <select aria-label="Difficulty" value={difficulty} onChange={e=>change("difficulty",e.target.value)}>
+        <option value="all">All difficulties</option>
+        {["Easy","Medium","Hard"].map(d=><option key={d}>{d}</option>)}
+      </select>
+      <select aria-label="Topic" value={topic} onChange={e=>change("topic",e.target.value)}><option value="all">All topics</option>{topics.map(t=><option key={t}>{t}</option>)}</select>
+      <select aria-label="Company" value={company} onChange={e=>change("company",e.target.value)}><option value="all">All companies</option>{companies.map(c=><option key={c.name}>{c.name}</option>)}</select>
+      <select aria-label="Review status" value={status} onChange={e=>change("status",e.target.value)}><option value="all">All statuses</option><option value="reviewed">Reviewed</option><option value="not">To review</option></select>
+      <button className="btn small" aria-pressed={premium} onClick={()=>change("premium",premium?"":"1")}><Lock size={14}/>Premium</button>
+    </div>
+    <div className="row-line text-sm my-4 flex-wrap text-[var(--muted)]">
+      <strong>{results.length.toLocaleString("en-US")} problems</strong>
+      {params.size>0&&<button className="inline-link" onClick={()=>window.history.replaceState(null,"","/problems")}><RotateCcw size={13}/>Clear filters</button>}
+      <select className="ml-auto px-2 py-1.5" aria-label="Sort" value={sort} onChange={e=>change("sort",e.target.value)}><option value="id">Problem number</option><option value="freq">Most asked</option></select>
+    </div>
+    <div className="card overflow-hidden">
+      {!results.length&&<p className="p-9 text-center">No matches. Try clearing a filter.</p>}
+      {results.slice(0,limit).map(p=>{
+        const done=["reviewed","mastered"].includes(userStates[p.slug]?.status);
+        return <div className="library-item" key={p.slug}>
+          <button className="icon-btn" title={done?"Mark for review":"Mark reviewed"} aria-pressed={done} aria-label={"Reviewed "+p.title} onClick={()=>{
+              const old=userStates[p.slug]?.status;
+              if(!done) priorStatus.current.set(p.slug,old==="solved"||old==="attempted"?old:"unseen");
+              setStatus(p.slug,done?(priorStatus.current.get(p.slug)??"solved"):"reviewed");
+            }}>
+            {done?<Check size={17}/>:<Circle size={16}/>}
+          </button>
+          <Link prefetch={false} href={"/problems/"+p.slug} className="problem-name">
+            <div>{p.paidOnly&&<Lock size={13}/>}<span>{p.id}.</span> {p.title}</div>
+            <small>{p.topics?.slice(0,3).map(t=>t.name||String(t)).join(" · ")}{p.askedBy>0&&"  ·  "+p.askedBy+" companies"}</small>
+          </Link>
+          <span className={"level "+p.difficulty}>{p.difficulty}</span>
+          {isCurated(p.slug)&&<Link prefetch={false} href={"/problems/"+p.slug+"?view=visual"} className="inline-link" aria-label={"Watch "+p.title}><Play size={14}/>Walkthrough</Link>}
+        </div>
+      })}
+    </div>
+    {results.length>limit&&<button className="btn mx-auto my-5" onClick={()=>setLimit(n=>n+60)}>Show more · {limit} of {results.length}</button>}
+  </div>;
 }

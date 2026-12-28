@@ -50,7 +50,7 @@ function extractPointers(vars: Record<string, unknown>): Record<string, number> 
   return pointers;
 }
 
-const POINTER_COLORS = ["#e4e4e7", "#a1a1aa", "#71717a", "#d4d4d8", "#52525b", "#fafafa"];
+const POINTER_COLORS = ["#5eead4", "#c4b5fd", "#fcd34d", "#93c5fd", "#fda4af", "#bef264"];
 
 export function ArrayVisualizer({ trace, currentStep, variables }: ArrayVisualizerProps) {
   const found = extractArray(variables);
@@ -65,13 +65,17 @@ export function ArrayVisualizer({ trace, currentStep, variables }: ArrayVisualiz
   }
 
   const arr = found.arr;
+  const previous = trace[currentStep - 1];
+  const current = trace[currentStep];
+  const prior = previous && previous.depth === current.depth && previous.fn === current.fn
+    ? extractArray(previous.vars) : null;
   const cellWidth = Math.min(64, Math.max(34, 700 / Math.max(arr.length, 1)));
   const totalWidth = arr.length * (cellWidth + 4) + 40;
 
   return (
     <div className="p-4 overflow-x-auto space-y-3">
       <div className="text-[12px] text-[var(--muted)]">
-        Showing <span className="font-mono text-[var(--text)]">{found.name}</span> — each box is one element. Number under box is its <b>index</b>. Colored labels show pointer/index variables.
+        Showing <span className="font-mono text-[var(--text)]">{found.name}</span> — each box is one element. Number under box is its <b>index</b>. Labels mark pointers. Amber cells changed on the last step.
       </div>
       <div className="flex items-end gap-1" style={{ minWidth: totalWidth }}>
         {arr.map((val, idx) => {
@@ -82,6 +86,7 @@ export function ArrayVisualizer({ trace, currentStep, variables }: ArrayVisualiz
             : 0;
           const pointerColor = POINTER_COLORS[pointerColorIdx];
           const label = toDisplay(val);
+          const changed = prior?.name === found.name && JSON.stringify(prior.arr[idx]) !== JSON.stringify(val);
 
           return (
             <div key={idx} className="flex flex-col items-center">
@@ -92,7 +97,7 @@ export function ArrayVisualizer({ trace, currentStep, variables }: ArrayVisualiz
                   className="text-[10px] font-bold mb-1 px-1.5 py-0.5 rounded"
                   style={{ color: pointerColor, backgroundColor: `${pointerColor}20` }}
                 >
-                  {pointerName}
+                  {Object.keys(pointers).filter(name => pointers[name] === idx).join(", ")}
                 </motion.div>
               )}
               <motion.div
@@ -101,19 +106,20 @@ export function ArrayVisualizer({ trace, currentStep, variables }: ArrayVisualiz
                 animate={{
                   opacity: 1,
                   scale: pointerAtThisIndex ? 1.08 : 1,
-                  borderColor: pointerAtThisIndex ? pointerColor : "#273247",
+                  backgroundColor: changed ? "#60451c" : pointerAtThisIndex ? pointerColor + "15" : "#111827",
+                  borderColor: changed ? "#fbbf24" : pointerAtThisIndex ? pointerColor : "#273247",
                 }}
                 transition={{ duration: 0.2 }}
                 className="flex items-center justify-center rounded-lg border-2 font-mono text-[12px] font-bold px-1 text-center"
                 style={{
                   minWidth: cellWidth,
                   height: cellWidth,
-                  backgroundColor: pointerAtThisIndex ? `${pointerColor}15` : "#111827",
+
                   color: pointerAtThisIndex ? pointerColor : "#e2e8f0",
                 }}
                 title={`index ${idx} = ${label}`}
               >
-                {label.length > 6 ? label.slice(0, 5) + "…" : label}
+                {changed && <span className="sr-only">Changed to </span>}{label.length > 6 ? label.slice(0, 5) + "…" : label}
               </motion.div>
               <div className="text-[9px] text-[#64748b] mt-1 font-mono">idx {idx}</div>
             </div>

@@ -56,7 +56,7 @@ export function useFilteredProblems(filters: {
     if (filters.status === "not") {
       list = list.filter((p) => {
         const state = filters.userStates[p.slug] as { status?: string } | undefined;
-        return !state?.status || state.status === "unseen";
+        return state?.status !== "reviewed" && state?.status !== "mastered";
       });
     }
     if (filters.q) {

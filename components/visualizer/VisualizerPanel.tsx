@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { MotionConfig } from "framer-motion";
 import type { TraceEvent } from "@/lib/types";
 import { ArrayVisualizer } from "./ArrayVisualizer";
 import { TreeVisualizer } from "./TreeVisualizer";
@@ -74,7 +76,7 @@ function detectVisualizationType(variables: Record<string, unknown>): string {
 
   // Check for graph (adjacency list)
   for (const [, v] of Object.entries(variables)) {
-    if (v && typeof v === "object" && "_map" in v) {
+    if (v && typeof v === "object" && "_map" in v && Object.values(v._map || {}).some(isArrayLike)) {
       return "graph";
     }
   }
@@ -100,6 +102,7 @@ function explainViz(type: string, vars: Record<string, unknown>): string {
   const keys = Object.keys(vars);
   if (type === "binary-search") return "Binary search checks the middle element, then discards half the range. Watch left, mid, right move.";
   if (type === "two-pointer") return "Two pointers move from different positions to scan or compare elements efficiently. Watch pointer indices change.";
+  if (type === "sorting") return "Each bar represents one number. Watch its height change when a value is written.";
   if (type === "array") return "Array view shows values by index. Highlighted indices are pointer variables (like i, j, left, right).";
   if (type === "dp") return "DP table shows stored subproblem results. Each cell/value is built from previous steps.";
   if (type === "tree") return "Tree view shows node relationships. Use steps to follow which node is being visited/processed.";
@@ -109,9 +112,21 @@ function explainViz(type: string, vars: Record<string, unknown>): string {
   return keys.length ? "Showing a beginner-friendly snapshot of current variables. Step through to see how values change." : "No variables detected yet at this step.";
 }
 
+function unpack(value: unknown): unknown {
+  if (value && typeof value === "object" && "_arr" in value && Array.isArray(value._arr)) {
+    return value._arr.map(unpack);
+  }
+  return value;
+}
+
 export function VisualizerPanel({ trace, currentStep, variables, visualizationType }: VisualizerPanelProps) {
-  const type = visualizationType || detectVisualizationType(variables);
-  const currentVars = trace[currentStep]?.vars || variables;
+  const [mode, setMode] = useState("");
+  const type = mode || visualizationType || detectVisualizationType(variables);
+  const currentVars = Object.fromEntries(Object.entries(variables).map(([name, value]) => {
+    const data = unpack(value);
+    if (!Array.isArray(data) || type === "dp") return [name, data];
+    return [name, data.map(item => item !== null && typeof item === "object" ? JSON.stringify(item) : item)];
+  }));
 
   const renderVisualizer = () => {
     switch (type) {
@@ -156,13 +171,17 @@ export function VisualizerPanel({ trace, currentStep, variables, visualizationTy
           {type.replace("-", " ")} Visualization
         </div>
         <div className="text-[10px] text-[var(--muted)] font-mono">
-          Auto-detected from variables
+          <select aria-label="Diagram type" className="rounded border border-slate-700 bg-slate-900 text-slate-100 p-1 text-xs" value={mode} onChange={e => setMode(e.target.value)}>
+            <option value="">Auto</option>
+            {["array","sorting","binary-search","two-pointer","sliding-window","stack","queue","dp","graph","tree","linked-list","generic"].map(name =>
+              <option key={name} value={name}>{name.replace("-", " ")}</option>)}
+          </select>
         </div>
       </div>
       <div className="mb-3 p-2.5 rounded-lg border border-[var(--border)] bg-[#111827] text-[12px] text-[var(--muted)]">
         {explainViz(type, currentVars)}
       </div>
-      {renderVisualizer()}
+      <MotionConfig reducedMotion="user">{renderVisualizer()}</MotionConfig>
     </div>
   );
 }

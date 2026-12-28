@@ -12,7 +12,7 @@ interface DPVisualizerProps {
 function extractDPTable(vars: Record<string, unknown>): number[][] | null {
   for (const [, v] of Object.entries(vars)) {
     if (Array.isArray(v) && v.length > 0) {
-      if (Array.isArray(v[0])) {
+      if (v.every(row => Array.isArray(row) && row.every(x => typeof x === "number"))) {
         return v as number[][];
       }
       if (v.every((x) => typeof x === "number")) {
@@ -26,6 +26,7 @@ function extractDPTable(vars: Record<string, unknown>): number[][] | null {
 
 export function DPVisualizer({ trace, currentStep, variables }: DPVisualizerProps) {
   const table = extractDPTable(variables);
+  const { i: rowIndex, j: colIndex } = variables;
 
   if (!table) {
     return (
@@ -43,9 +44,7 @@ export function DPVisualizer({ trace, currentStep, variables }: DPVisualizerProp
         {table.map((row, i) => (
           <div key={i} className="flex gap-0.5 mb-0.5">
             {row.map((val, j) => {
-              const isActive = trace[currentStep]?.vars
-                ? Object.values(trace[currentStep].vars).some((v) => v === val)
-                : false;
+              const isActive = table.length === 1 && colIndex === undefined ? rowIndex === j : i === rowIndex && j === colIndex;
 
               return (
                 <motion.div
@@ -54,14 +53,14 @@ export function DPVisualizer({ trace, currentStep, variables }: DPVisualizerProp
                   animate={{
                     opacity: 1,
                     scale: isActive ? 1.1 : 1,
-                    borderColor: isActive ? "#71717a" : "#273247",
+                    borderColor: isActive ? "#5eead4" : "#273247",
                   }}
-                  transition={{ duration: 0.15, delay: (i * row.length + j) * 0.01 }}
+                  transition={{ duration: 0.15, delay: Math.min(0.12, (i * row.length + j) * 0.01) }}
                   className="flex items-center justify-center border-2 font-mono text-[11px] font-bold"
                   style={{
                     width: cellSize,
                     height: cellSize,
-                    backgroundColor: isActive ? "#71717a20" : "#111827",
+                    backgroundColor: isActive ? "#5eead420" : "#111827",
                     color: isActive ? "#a78bfa" : "#e2e8f0",
                   }}
                 >

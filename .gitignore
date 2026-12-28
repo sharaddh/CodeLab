@@ -35,6 +35,9 @@ tmp/
 
 # old files (legacy)
 /server.js
-/public/
+/public/*
+!/public/lessons/
 /test_debug.json
 /problems-cache.json
+
+/public/vendor/monaco/

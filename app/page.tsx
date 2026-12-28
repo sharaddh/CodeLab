@@ -1,125 +1,93 @@
 "use client";
-
-import { useEffect, useState } from "react";
+import { useState,useEffect } from "react";
 import Link from "next/link";
-import { Terminal, CheckCircle, Target, Star, TrendingUp, Cpu } from "lucide-react";
-import problemsData from "@/data/problems.json";
-import solutionsData from "@/data/solutions.json";
-import type { Problem } from "@/lib/types";
+import { ArrowRight, ArrowUpRight, ChevronRight, Play, BookOpen, Brackets, Layers, GitBranch, Grid2X2, ChevronsLeftRight, CircleCheck, Star, ListFilter } from "lucide-react";
+import problems from "@/data/problems.json";
 import { useProblemStore } from "@/lib/stores/problem-store";
 
-const problems = problemsData as Problem[];
-const top160Slugs = new Set(solutionsData.map((s: { slug: string }) => s.slug));
-const top160Ids = problems.filter((p) => top160Slugs.has(p.slug)).map((p) => p.id);
+const path = [
+  ["two-sum","Hash map",Brackets],["valid-parentheses","Stack",Layers],
+  ["container-with-most-water","Two pointers",ChevronsLeftRight],
+  ["number-of-islands","Grid traversal",Grid2X2],["maximum-depth-of-binary-tree","Recursion",GitBranch]
+] as const;
+const levels = ["Easy","Medium","Hard"];
 
-export default function DashboardPage() {
-  const { userStates, loadFromStorage } = useProblemStore();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    loadFromStorage();
-    setMounted(true);
-  }, [loadFromStorage]);
-
-  const reviewed = mounted
-    ? Object.values(userStates).filter((s) => s.status === "reviewed" || s.status === "mastered").length
-    : 0;
-  const solved = mounted
-    ? Object.values(userStates).filter((s) => s.status === "solved" || s.status === "reviewed" || s.status === "mastered").length
-    : 0;
-  const favorites = mounted
-    ? Object.values(userStates).filter((s) => s.favorite).length
-    : 0;
-
-  const easy = problems.filter((p) => p.difficulty === "Easy").length;
-  const medium = problems.filter((p) => p.difficulty === "Medium").length;
-  const hard = problems.filter((p) => p.difficulty === "Hard").length;
-
-  const stats = [
-    { label: "TOTAL_NODES", value: problems.length, icon: Terminal, cmd: "count --all" },
-    { label: "SOLVED", value: solved, icon: CheckCircle, cmd: "grep solved" },
-    { label: "REVIEWED", value: reviewed, icon: Target, cmd: "grep reviewed" },
-    { label: "STARRED", value: favorites, icon: Star, cmd: "ls favorites/" },
-    { label: "TOP_160", value: top160Ids.length, icon: TrendingUp, cmd: "cat curated.list" },
-  ];
-
-  return (
-    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 font-mono">
-      <div className="mb-6 border border-[var(--border)] bg-[var(--panel)] overflow-hidden relative scanline-sweep">
-        <div className="flex items-center gap-2 px-3 py-1.5 border-b border-[var(--border)] bg-[#0f0f12] text-[11px] text-[var(--muted)] uppercase tracking-widest">
-          <span className="text-[#d4d4d8]">*</span><span className="text-[#a1a1aa]">*</span><span className="text-[#71717a]">*</span>
-          <span className="ml-2">~/dashboard -- system_readout.sh</span>
-        </div>
-        <div className="p-5">
-          <div className="text-[12px] text-[var(--muted)] mb-1">
-            <span className="text-[var(--text)]">user@lc-lab</span>:<span className="text-[var(--muted)]">~</span>$ ./boot_revision_lab --verbose
-          </div>
-          <h1 className="text-[34px] sm:text-[42px] leading-none font-[family-name:var(--font-terminal)] text-[var(--text)] tracking-wider mb-2">
-            LEETCODE_REVISION_LAB<span className="cursor-blink"></span>
-          </h1>
-          <p className="text-[13px] text-[var(--muted)] max-w-[720px] leading-relaxed">
-            [OK] Loaded <span className="text-[var(--text)]">{problems.length.toLocaleString()}</span> problem nodes. Subsystems online: editor, compiler bridge, tracer, visualizer.
-            Execute practice cycles. Commit patterns to memory.
-          </p>
-          <div className="mt-3 text-[11px] text-[var(--dim)] flex flex-wrap gap-x-4 gap-y-1">
-            <span>uptime: <span className="text-[var(--text)]">stable</span></span>
-            <span>companion: <span className="text-[var(--muted)]">{process.env.NEXT_PUBLIC_COMPANION_URL || "localhost:3001"}</span></span>
-            <span>mode: <span className="text-[var(--text)]">INTERACTIVE</span></span>
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-2 text-[11px] text-[var(--muted)] uppercase tracking-widest">&gt; system_stats --summary</div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
-        {stats.map((s) => (
-          <div key={s.label} className="border border-[var(--border)] bg-[var(--panel)] p-3 hover:border-[var(--border-bright)] transition-colors">
-            <div className="flex items-center justify-between mb-2 text-[10px] text-[var(--dim)]">
-              <span>{s.cmd}</span>
-              <s.icon size={14} className="text-[var(--muted)]" />
-            </div>
-            <div className="text-[28px] leading-none font-[family-name:var(--font-terminal)] text-[var(--text)]">{s.value}</div>
-            <div className="text-[10px] text-[var(--muted)] uppercase tracking-[0.16em] mt-1">{s.label}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="mb-2 text-[11px] text-[var(--muted)] uppercase tracking-widest">&gt; difficulty_matrix --distribution</div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-        {[
-          { label: "EASY", count: easy, color: "#d4d4d8", href: "/problems?difficulty=Easy" },
-          { label: "MEDIUM", count: medium, color: "#a1a1aa", href: "/problems?difficulty=Medium" },
-          { label: "HARD", count: hard, color: "#71717a", href: "/problems?difficulty=Hard" },
-        ].map((d) => (
-          <Link key={d.label} href={d.href} className="border border-[var(--border)] bg-[var(--panel)] p-4 hover:border-[var(--border-bright)] hover:translate-y-[-1px] transition-all block">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] tracking-widest" style={{ color: d.color }}>[{d.label}]</span>
-              <Cpu size={14} style={{ color: d.color }} />
-            </div>
-            <div className="text-[34px] leading-none font-[family-name:var(--font-terminal)]" style={{ color: d.color }}>{d.count}</div>
-            <div className="mt-2 text-[11px] text-[var(--muted)]">records available</div>
-            <div className="mt-3 h-1.5 bg-[#0a0a0c] border border-[var(--border)]">
-              <div className="h-full" style={{ width: `${Math.min(100, (d.count / problems.length) * 100)}%`, background: d.color }} />
-            </div>
-          </Link>
-        ))}
-      </div>
-
-      <div className="mb-2 text-[11px] text-[var(--muted)] uppercase tracking-widest">&gt; quick_exec --commands</div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {[
-          { href: "/problems", cmd: "./browse_problems.sh", label: "BROWSE_PROBLEMS", desc: "search/filter full dataset" },
-          { href: "/companies", cmd: "./companies.sh", label: "COMPANY_INDEX", desc: "group by target org" },
-          { href: "/favorites", cmd: "cat ./favorites", label: "FAVORITES", desc: "starred problem set" },
-          { href: "/profile", cmd: "./profile --stats", label: "PROFILE", desc: "progress & activity log" },
-        ].map((a) => (
-          <Link key={a.href} href={a.href} className="border border-[var(--border)] bg-[var(--panel)] p-4 hover:border-[var(--border-bright)] hover:bg-[#17171c] transition-all group">
-            <div className="text-[11px] text-[var(--dim)] mb-1">{a.cmd}</div>
-            <div className="text-[18px] font-[family-name:var(--font-terminal)] text-[var(--text)] tracking-wider group-hover:text-[#ffffff]">{a.label}</div>
-            <div className="text-[12px] text-[var(--muted)] mt-1">{a.desc}</div>
-            <div className="mt-3 text-[11px] text-[var(--muted)] group-hover:text-[var(--text)]">[ENTER] -&gt;</div>
-          </Link>
-        ))}
-      </div>
+function Preview(){
+  return <div className="preview" aria-label="At indices zero and one, two plus seven equals nine">
+    <svg viewBox="0 0 420 224" role="img" aria-label="Two Sum solution diagram">
+      <defs><pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" fill="#94a8ed" fillOpacity=".25" r=".9"/></pattern></defs>
+      <rect width="420" height="224" fill="url(#dots)"/>
+      <path d="M84 87V62Q84 49 97 49H155Q168 49 168 62V87" fill="none" stroke="#69e8c4" strokeWidth="2" />
+      <rect x="77" y="33" width="98" height="32" fill="#15383c" stroke="#34786f" rx="9"/>
+      <text x="126" y="54" fontSize="15" fill="#86f4d2">2 + 7 = 9</text>
+      {[2,7,11,15].map((n,i)=><g key={n} transform={"translate("+(84+i*84)+" 118)"}>
+        <rect x="-34" y="-34" width="68" height="68" rx="12" fill={i<2?"#173939":"#242d49"} stroke={i<2?"#5ed9bb":"#465273"} strokeWidth="1.6"/>
+        <text fill={i<2?"#86f4d2":"#c6cdef"} y="9" fontWeight="600" fontSize="25">{n}</text>
+        <text fill="#a5b4d3" fontSize="14" y="59">{i}</text>
+      </g>)}
+      <path d="M84 186v5h84v-5" stroke="#afb8ff" strokeWidth="1.5" fill="none"/>
+      <text x="126" y="212" fontSize="13" fill="#bdc4ff">return [0, 1]</text>
+    </svg>
+  </div>
+}
+export default function Dashboard() {
+  const {userStates,loadFromStorage}=useProblemStore();
+  const [recent,setRecent]=useState("");
+  useEffect(()=>{loadFromStorage(); setRecent(localStorage.getItem("lab-recent")||"")},[loadFromStorage]);
+  const last=problems.find(p=>p.slug===recent);
+  const done=(slug:string)=>["reviewed","solved","mastered"].includes(userStates[slug]?.status);
+  const count=problems.filter(p=>done(p.slug)).length;
+  return <div className="wrap overview">
+    <div className="row-line justify-between mb-6 flex-wrap">
+      <h1 className="text-[30px]">Practice overview</h1>
+      <Link className="btn small" href="/problems"><ListFilter size={16}/>Browse {problems.length.toLocaleString("en-US")} problems</Link>
     </div>
-  );
+    <section className="card highlight">
+      <div>
+        <span className="eyebrow row-line text-[#bbbfff]"><BookOpen size={16}/> Featured walkthrough</span>
+        <div className="row-line mt-4"><h2>Two Sum</h2><span className="level">Easy</span></div>
+        <p>Find two numbers that add up to 9. Watch a hash map remember each value so you can find its partner in one pass.</p>
+        <div className="row-line flex-wrap">
+          <Link className="btn primary" href="/problems/two-sum?view=visual"><Play size={16} fill="currentColor"/>Watch walkthrough</Link>
+          <Link className="btn" href="/problems/two-sum">Solve it <ArrowRight size={16}/></Link>
+        </div>
+      </div>
+      <Preview/>
+    </section>
+    {last && <Link href={"/problems/"+last.slug} className="recent card row-line"><span>Continue practicing</span><strong>{last.title}</strong><ArrowRight className="ml-auto" size={16}/></Link>}
+    <div className="overview-grid">
+      <section>
+        <div className="section-title"><h2>Learn by pattern</h2><Link className="inline-link" href="/problems?guided=1">All walkthroughs <ArrowRight size={15}/></Link></div>
+        <div className="card">
+        {path.map(([slug,tag,Icon])=>{
+          const p=problems.find(x=>x.slug===slug)!;
+          return <Link key={slug} className="pattern" href={"/problems/"+slug+"?view=visual"}>
+            <div className="pattern-icon">{done(slug)?<CircleCheck size={20}/>:<Icon size={20}/>}</div>
+            <div className="min-w-0"><strong>{p.title}</strong><small>{tag}</small></div>
+            <span className={"level ml-auto "+p.difficulty}>{p.difficulty}</span>
+            <ChevronRight color="#8a9bb9" size={17}/>
+          </Link>
+        })}
+        </div>
+      </section>
+      <section>
+        <div className="section-title"><h2>Your progress</h2><Link className="inline-link" href="/profile">Details <ArrowUpRight size={15}/></Link></div>
+        <div className="card progress-box">
+          <div className="row-line gap-5">
+            <div className="progress-ring" style={{background:"conic-gradient(var(--green) "+(count/problems.length*360)+"deg, var(--border) 0deg)"}}><CircleCheck size={32}/></div>
+            <div><b>{count}</b><span> / {problems.length.toLocaleString("en-US")}</span><p>Problems solved</p></div>
+          </div>
+          {levels.map(d=>{
+            const all=problems.filter(p=>p.difficulty===d);
+            const complete=all.filter(p=>done(p.slug)).length;
+            return <Link key={d} href={"/problems?difficulty="+d} className={"progress-level "+d}>
+              <div className="row-line justify-between"><strong>{d}</strong><span>{complete} / {all.length}</span></div>
+              <div><div style={{width:(100*complete/all.length)+"%"}}/></div>
+            </Link>
+          })}
+          <Link className="row-line mt-6 pt-4 border-t border-[var(--border)]" href="/favorites"><Star size={16} color="var(--amber)"/>Favorites <strong className="ml-auto">{Object.values(userStates).filter(s=>s.favorite).length}</strong><ChevronRight size={15}/></Link>
+        </div>
+      </section>
+    </div>
+  </div>
 }

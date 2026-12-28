@@ -97,7 +97,7 @@ export interface Attempt {
   id: string;
   language: "java" | "python" | "cpp";
   code: string;
-  result: "passed" | "wrong_answer" | "compile_error" | "runtime_error" | "timeout";
+  result: "completed" | "passed" | "wrong_answer" | "compile_error" | "runtime_error" | "timeout";
   timestamp: number;
   runtime?: number;
 }
@@ -137,6 +137,7 @@ export interface ExecuteResponse {
 }
 
 export interface TraceEvent {
+  result?: unknown;
   step: number;
   type: "line" | "call" | "return" | "exception";
   line: number;
