@@ -1,36 +1,91 @@
 # CodeLab — LeetCode Revision Lab
 
-**Hosted application:** [leetcode-revision-lab.onrender.com](https://leetcode-revision-lab.onrender.com). Local execution and external metadata availability may differ from the hosted environment.
+A local-first problem-solving and revision workspace for practicing coding interview problems. CodeLab combines a searchable problem catalogue with visual algorithm walkthroughs, a Monaco-based editor, progress tracking and a companion service for running code locally.
 
-A revision workspace for LeetCode problems, with local Java and Python execution and a resilient problem metadata loader.
+**Hosted application:** [leetcode-revision-lab.onrender.com](https://leetcode-revision-lab.onrender.com)  
+Deployment availability and the separately hosted code runner may vary.
 
-## Problem data sources
+## Features
 
-1. `https://leetcode.com/api/problems/all/` for the full problem metadata list.
-2. GitHub rich JSON as fallback.
-3. LeetCode GraphQL as a final metadata fallback.
+- Browse and filter the bundled problem catalogue by difficulty, topic and company.
+- Open problem workspaces with descriptions, examples and editorial details where available.
+- Follow visual walkthroughs for common patterns and data structures.
+- Write and edit Java, Python and C++ in the Monaco editor.
+- Run code and inspect output through the local companion service.
+- Trace Python execution for supported visual debugging workflows.
+- Save notes, code, favorites, attempts and revision status in browser local storage.
 
-It then filters to problem IDs **1–1000**.
+## Tech stack
 
-## Start
+| Area | Technologies |
+| --- | --- |
+| Application | Next.js 16, React 19, TypeScript |
+| Styling and interaction | Tailwind CSS 4, Framer Motion, Lucide |
+| Editor | Monaco Editor |
+| State | Zustand, browser local storage |
+| Code runner | Node.js companion service, Python, Java and C++ toolchains |
+| Data | Bundled JSON problem, company, detail and solution datasets |
+
+## Requirements
+
+- Node.js **20.9 or newer**
+- npm
+- For code execution: Python 3, a JDK with `javac`, and a C++ compiler providing `g++`
+- A desktop browser for the full editor and visualization experience
+
+## Run the application
+
+### 1. Install dependencies
+
+From the repository root:
 
 ```bash
 npm install
-npm start
 ```
 
-Open:
+### 2. Start the Next.js app
 
-http://localhost:3000
+In terminal 1:
 
-## Verify
+```bash
+npm run dev
+```
 
-Open:
+Open [http://localhost:3000](http://localhost:3000).
 
-http://localhost:3000/api/problems?max=1000
+### 3. Start the local code runner
 
-It must return an array with problem records, not `[]`.
+In terminal 2, from the repository root:
 
-If the API shows problems but opening a problem has limited details, the metadata source worked but the rich LeetCode detail request was blocked by the network. The app still shows the problem title/ID and can link to the original LeetCode page.
+```bash
+npm run companion
+```
 
-Java compile/run and Python compile/run remain local through Node.
+The companion service listens on `http://localhost:3001` by default. The frontend uses this address unless `NEXT_PUBLIC_COMPANION_URL` is set.
+
+The companion service exposes local execution and trace endpoints. It requires the language runtimes you want to use to be installed on the same machine.
+
+## Useful commands
+
+```bash
+npm run dev        # Next.js development server
+npm run companion  # local code execution / trace service
+npm test           # Node test suite for scripts
+npm run typecheck  # TypeScript checks
+npm run build      # production build
+npm start          # start a previously built Next.js app
+```
+
+For the bundled production-style local setup, run `npm run build` and then `npm run local`. That script starts the web app on loopback port 3214 and the companion service on port 3001.
+
+## Data and persistence
+
+Problem data is bundled in the repository under `data/` (problems, details, companies and curated solutions). Personal progress, notes, code, favorites and attempts are stored in the browser's local storage; they are not synced to an account or database by the current store implementation.
+
+## Security note
+
+The companion service launches local compiler/interpreter processes. It is intended for local development on a trusted machine and is **not a hardened multi-tenant sandbox**. Do not expose it directly to the public internet or use it to execute untrusted code on a machine containing sensitive data.
+
+## Project status
+
+CodeLab is an actively evolving personal revision workspace. External metadata or hosted deployment behavior can change independently of the bundled dataset.
